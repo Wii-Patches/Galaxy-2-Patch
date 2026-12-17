@@ -24,19 +24,19 @@ typedef unsigned short u16;
 typedef signed short s16;
 typedef unsigned char u8;
 
-#define R32(a) (*(volatile u32 *)(a))
-#define SI_OUT0   (0xCD006400u)         /* the Wii's SI, not the GameCube's 0xCC006400 */
-#define SI_IN0H   (0xCD006404u)
-#define SI_IN0L   (0xCD006408u)
-#define SI_POLL   (0xCD006430u)
-#define SI_COMCSR (0xCD006434u)
-#define SI_SR     (0xCD006438u)
+#define R32(a)          (*(volatile u32 *)(a))
+#define SI_OUT0         (0xCD006400u) /* the Wii's SI, not the GameCube's 0xCC006400 */
+#define SI_IN0H         (0xCD006404u)
+#define SI_IN0L         (0xCD006408u)
+#define SI_POLL         (0xCD006430u)
+#define SI_COMCSR       (0xCD006434u)
+#define SI_SR           (0xCD006438u)
 
 /* WPAD per-channel control block */
-#define WPAD_EXT_CB     0x8E4           /* extension callback (the game's own) */
-#define WPAD_CONNECT_CB 0x8E8           /* connect callback (KPAD's, which calls the game's) */
-#define WPAD_STATUS     0x900           /* -1: no Wii Remote */
-#define WPAD_DEV_TYPE   0x905           /* extension type */
+#define WPAD_EXT_CB     0x8E4 /* extension callback (the game's own) */
+#define WPAD_CONNECT_CB 0x8E8 /* connect callback (KPAD's, which calls the game's) */
+#define WPAD_STATUS     0x900 /* -1: no Wii Remote */
+#define WPAD_DEV_TYPE   0x905 /* extension type */
 
 struct st {
     u32 probe_tb;       /* last SIGetType */
@@ -47,9 +47,9 @@ struct st {
     u32 n_sample;
     u32 n_sample_ok;
     u32 n_probe;
-    u8 norep;           /* consecutive frames with NOREP on port 1 */
-    u8 ours;            /* the last KPAD sample on channel 0 was ours */
-    u8 connected;       /* we told the game a controller is on channel 0 */
+    u8 norep;     /* consecutive frames with NOREP on port 1 */
+    u8 ours;      /* the last KPAD sample on channel 0 was ours */
+    u8 connected; /* we told the game a controller is on channel 0 */
 };
 #define ST ((volatile struct st *)STATE)
 
@@ -65,14 +65,13 @@ static inline int gc_in(u32 *h, u32 *l)
 {
 #ifdef DEBUG_FEED
     /* test builds: the response is written to STATE+0x38/0x3C by a debugger */
-    if (!R32(STATE + 0x38))
-        return 0;
+    if (!R32(STATE + 0x38)) return 0;
     *h = R32(STATE + 0x38);
     *l = R32(STATE + 0x3C);
     return 1;
 #endif
     u32 v = R32(SI_IN0H);
-    if ((v & 0x80000000u) || !(v & 0x00800000u))   /* ERRSTAT, or no PAD_USE_ORIGIN bit */
+    if ((v & 0x80000000u) || !(v & 0x00800000u)) /* ERRSTAT, or no PAD_USE_ORIGIN bit */
         return 0;
     *h = v;
     *l = R32(SI_IN0L);
@@ -123,8 +122,7 @@ static void gc_poll(void)
      * (a port can only be probed while it is not being polled) */
     mask = is_pad(types[0]) ? 0x88u : 0;
     poll = R32(SI_POLL) & ~0xFFu;
-    if (!(poll & 0xFF00u))
-        poll |= 0x0100u;                /* Y: at least one poll per frame */
+    if (!(poll & 0xFF00u)) poll |= 0x0100u; /* Y: at least one poll per frame */
     R32(SI_POLL) = poll | mask;
     /* si:: rewrites SIPOLL from its shadow copy on every retrace */
     R32(SI_SHADOW) = (R32(SI_SHADOW) & ~0xFFu) | mask;
@@ -163,8 +161,7 @@ void gc_frame(void)
     ST->n_frame++;
     gc_poll();
     blk = *(u8 **)WPAD_TBL;
-    if (!blk)
-        return;
+    if (!blk) return;
     status = *(s32 *)(blk + WPAD_STATUS);
 #ifdef NO_CALLBACKS
     return;
@@ -173,18 +170,15 @@ void gc_frame(void)
         if (!ST->connected && status == -1) {
             ST->connected = 1;
             cb = *(void (**)(s32, s32))(blk + WPAD_CONNECT_CB);
-            if (cb)
-                cb(0, 0);
+            if (cb) cb(0, 0);
             cb = *(void (**)(s32, s32))(blk + WPAD_EXT_CB);
-            if (cb)
-                cb(0, 2);               /* Classic Controller attached */
+            if (cb) cb(0, 2); /* Classic Controller attached */
         }
     } else if (ST->connected) {
         ST->connected = 0;
         if (status == -1) {
             cb = *(void (**)(s32, s32))(blk + WPAD_CONNECT_CB);
-            if (cb)
-                cb(0, -1);
+            if (cb) cb(0, -1);
         }
     }
 }
@@ -222,18 +216,16 @@ void gc_frame(void)
 #define GC_Y     0x08000000u
 #define GC_START 0x10000000u
 
-#define SMP      0x42           /* bytes per KPAD ring sample */
-#define TRIGGER  0xA0           /* analog L/R past this counts as a press */
+#define SMP      0x42 /* bytes per KPAD ring sample */
+#define TRIGGER  0xA0 /* analog L/R past this counts as a press */
 
 /* pad stick byte (centre 128, about +-100) -> Classic Controller stick;
  * KPAD maps 60..308 onto 0..1, so a pad's deadzone is about +-20 */
 static inline s16 stick(u32 raw)
 {
     s32 v = ((s32)(raw & 0xFF) - 128) * 3;
-    if (v > 308)
-        v = 308;
-    if (v < -308)
-        v = -308;
+    if (v > 308) v = 308;
+    if (v < -308) v = -308;
     return (s16)v;
 }
 
@@ -258,30 +250,28 @@ static __attribute__((noinline)) u32 cc_buttons(u32 h, u32 l)
     if (h & GC_DOWN) b |= CL_DOWN;
     if (h & GC_LEFT) b |= CL_LEFT;
     if (h & GC_RIGHT) b |= CL_RIGHT;
-    if ((h & (GC_START | GC_Z)) == (GC_START | GC_Z))
-        b = (b & ~(CL_PLUS | CL_ZL)) | CL_HOME;
+    if ((h & (GC_START | GC_Z)) == (GC_START | GC_Z)) b = (b & ~(CL_PLUS | CL_ZL)) | CL_HOME;
     return b;
 }
 
 static __attribute__((noinline)) void fill_cc(u8 *s, u32 h, u32 l, u32 b)
 {
     *(u16 *)(s + 0x2A) = (u16)b;
-    *(s16 *)(s + 0x2C) = stick(h >> 8);      /* control stick x */
-    *(s16 *)(s + 0x2E) = stick(h);           /* control stick y */
-    *(s16 *)(s + 0x30) = stick(l >> 24);     /* C-stick x */
-    *(s16 *)(s + 0x32) = stick(l >> 16);     /* C-stick y */
-    s[0x34] = (b & CL_L) ? 0xF8 : 0;         /* analog L / R follow the buttons */
+    *(s16 *)(s + 0x2C) = stick(h >> 8);  /* control stick x */
+    *(s16 *)(s + 0x2E) = stick(h);       /* control stick y */
+    *(s16 *)(s + 0x30) = stick(l >> 24); /* C-stick x */
+    *(s16 *)(s + 0x32) = stick(l >> 16); /* C-stick y */
+    s[0x34] = (b & CL_L) ? 0xF8 : 0;     /* analog L / R follow the buttons */
     s[0x35] = (b & CL_R) ? 0xF8 : 0;
-    s[0x28] = 2;                             /* extension: Classic Controller */
-    s[0x29] = 0;                             /* no extension error */
-    s[0x40] = 8;                             /* data format: classic + accel + pointer */
+    s[0x28] = 2; /* extension: Classic Controller */
+    s[0x29] = 0; /* no extension error */
+    s[0x40] = 8; /* data format: classic + accel + pointer */
 }
 
 /* ring slot `i` (16 entries in the block, then an optional extension buffer) */
 static __attribute__((noinline)) u8 *slot(u8 *k, u32 i)
 {
-    if (i >= 0x10)
-        return *(u8 **)(k + 0x5A0) + (i - 0x10) * SMP;
+    if (i >= 0x10) return *(u8 **)(k + 0x5A0) + (i - 0x10) * SMP;
     return k + 0x180 + i * SMP;
 }
 
@@ -306,24 +296,21 @@ void gc_sample(u8 *k, u32 chan)
 #ifdef NO_SAMPLE
     return;
 #endif
-    if (chan || !gc_in(&h, &l))
-        return;
+    if (chan || !gc_in(&h, &l)) return;
     ST->n_sample_ok++;
     ST->last_h = h;
     ST->last_l = l;
 
     b = cc_buttons(h, l);
-    n = 0x10 + *(u32 *)(k + 0x5A4);          /* ring size */
-    idx = k[0x17A];                          /* next slot to write */
-    if (idx >= n)
-        idx = 0;
+    n = 0x10 + *(u32 *)(k + 0x5A4); /* ring size */
+    idx = k[0x17A];                 /* next slot to write */
+    if (idx >= n) idx = 0;
     cnt = k[0x17B];
     if (cnt == 0) {
         /* nothing queued: no Wii Remote (extension 0xFD), a bare one that has
          * not delivered yet, or our own sample showing through */
         u8 dev = k[0x5C];
-        if (!(dev == 0 || dev == 0xFD || ST->ours))
-            return;
+        if (!(dev == 0 || dev == 0xFD || ST->ours)) return;
         put_sample(k, idx, h, l, ST->prev_btn);
         put_sample(k, (idx + 1) % n, h, l, b);
         k[0x17A] = (idx + 2) % n;
@@ -337,12 +324,10 @@ void gc_sample(u8 *k, u32 chan)
      * a real Nunchuk or Classic Controller is never touched */
     ST->ours = 0;
     ST->prev_btn = b;
-    if (cnt > n)
-        cnt = n;
+    if (cnt > n) cnt = n;
     for (i = 0; i < cnt; i++) {
         u8 *s = slot(k, (idx + n - cnt + i) % n);
-        if (s[0x28] == 0 || s[0x28] == 0xFD)
-            fill_cc(s, h, l, b);
+        if (s[0x28] == 0 || s[0x28] == 0xFD) fill_cc(s, h, l, b);
     }
 }
 #endif
@@ -361,15 +346,12 @@ u32 gc_probe(u32 chan, u32 *type)
 #ifdef NO_PROBE
     return 0;
 #endif
-    if (chan || !gc_in(&h, &l))
-        return 0;
+    if (chan || !gc_in(&h, &l)) return 0;
     blk = *(u8 **)(WPAD_TBL + chan * 4);
     t = blk[WPAD_DEV_TYPE];
     status = *(s32 *)(blk + WPAD_STATUS);
-    if (status != -1 && (t == 1 || t == 2))
-        return 0;
-    if (type)
-        *type = 2;
+    if (status != -1 && (t == 1 || t == 2)) return 0;
+    if (type) *type = 2;
     return 1;
 }
 #endif
