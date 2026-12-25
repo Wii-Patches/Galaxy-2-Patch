@@ -24,6 +24,8 @@ SDK = {"name": "wii-patches.crash_report", "version": "1", "settings": {"infer_i
 
 # Error dialogs that are a slip of the user's, not a problem with the patcher.
 QUIET_TITLES = ("Not a file", "Nothing selected")
+# The same, told apart by what the dialog says.
+QUIET_TEXTS = ("nothing left to add:", "nothing selected:")
 MAX_REPORTS = 6  # per run
 
 _state = {"app": "Wii-Patches", "sent": 0, "seen": set(), "installed": False}
@@ -251,7 +253,7 @@ def report_exception(exc_type, exc, tb, handled=False, wait=False, mechanism="ex
 
 def report_problem(title, text):
     try:
-        if title in QUIET_TITLES:
+        if title in QUIET_TITLES or str(text).startswith(QUIET_TEXTS):
             return
         _dispatch(problem_event(title, text))
     except BaseException:
