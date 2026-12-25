@@ -67,6 +67,7 @@ def run_patch(image_path, log, done, which=("cc", "gc"), ios=None):
         tmp_parent = "/Volumes/SSD/tmp" if os.path.isdir("/Volumes/SSD/tmp") else None
 
         with tempfile.TemporaryDirectory(prefix="smg2_patch_", dir=tmp_parent) as tmp:
+            tmp = os.path.realpath(tmp)  # no 8.3 short names for wit
             fst = os.path.join(tmp, "fst")
             log("extracting %s..." % os.path.basename(image_path))
             r = subprocess.run(
